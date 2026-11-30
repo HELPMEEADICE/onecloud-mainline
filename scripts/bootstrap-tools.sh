@@ -17,8 +17,19 @@ if [ ! -x "$ROOT/tools/AmlImg" ]; then
     ( cd "$ROOT/src/AmlImg" && go build -o "$ROOT/tools/AmlImg" . )
 fi
 if [ ! -x "$ROOT/tools/busybox/usr/bin/busybox" ]; then
-    curl -fL --retry 3 https://deb.debian.org/debian/pool/main/b/busybox/busybox-static_1.38.0-3+b1_armhf.deb -o "$ROOT/tools/busybox-static.deb"
-    mkdir -p "$ROOT/tools/busybox"
-    ( cd "$ROOT/tools/busybox" && ar p "$ROOT/tools/busybox-static.deb" data.tar.xz | tar -xJf - )
+    # A versioned file may disappear from the live Debian pool after a rebuild.
+    # Keep a content-addressed Debian Snapshot fallback and verify either copy.
+    url=https://deb.debian.org/debian/pool/main/b/busybox/busybox-static_1.38.0-3+b2_armhf.deb
+    snapshot=https://snapshot.debian.org/file/fc337c73aa669eaa1e0f115ac4d397e144e52e2e
+    digest=5302de36237da59555e86ed82c072fbf8ddd2af75d2129babcadd061e660b7c7
+    work=$(mktemp -d "$ROOT/tools/busybox-download.XXXXXX")
+    trap 'rm -rf "$work"' EXIT
+    if ! curl -fLsS --retry 2 --connect-timeout 15 --max-time 60 "$url" -o "$work/busybox.deb"; then
+        curl -fLsS --retry 2 --connect-timeout 15 --max-time 60 "$snapshot" -o "$work/busybox.deb"
+    fi
+    printf '%s  %s\n' "$digest" "$work/busybox.deb" | sha256sum -c -
+    ( cd "$work" && ar p busybox.deb data.tar.xz | tar -xJf - )
+    install -D -m 0755 "$work/usr/bin/busybox" "$ROOT/tools/busybox/usr/bin/busybox.new"
+    mv "$ROOT/tools/busybox/usr/bin/busybox.new" "$ROOT/tools/busybox/usr/bin/busybox"
 fi
 [ -x "$ROOT/tools/busybox/usr/bin/busybox" ] || { echo "ARMHF busybox missing" >&2; exit 1; }

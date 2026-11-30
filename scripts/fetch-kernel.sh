@@ -9,9 +9,21 @@ mkdir -p "$ROOT/tools" "$ROOT/tmp" "$ROOT/logs" "$(dirname "$DEST")"
 WORK=$(mktemp -d "$ROOT/tmp/kernel-check.XXXX")
 trap 'rm -rf "$WORK"' EXIT
 BASE="https://cdn.kernel.org/pub/linux/kernel/v${KVER%%.*}.x"
-curl -fLsS --retry 3 "$BASE/sha256sums.asc" -o "$WORK/sums"
-SUM=$(awk -v name="linux-$KVER.tar.xz" '$2==name {print $1}' "$WORK/sums")
-[[ "$SUM" =~ ^[0-9a-f]{64}$ ]] || { echo "missing upstream SHA256" >&2; exit 1; }
+# The stable release feed can lead the CDN checksum index. Retry the lookup,
+# not just HTTP failures, and still fail closed before downloading the source.
+SUM=
+for attempt in 1 2 3 4; do
+    if curl -fLsS --connect-timeout 10 --max-time 30 \
+        -H 'Cache-Control: no-cache' "$BASE/sha256sums.asc" -o "$WORK/sums"; then
+        SUM=$(awk -v name="linux-$KVER.tar.xz" '$2==name {print $1}' "$WORK/sums")
+        [[ "$SUM" =~ ^[0-9a-f]{64}$ ]] && break
+    fi
+    if (( attempt < 4 )); then
+        echo "checksum for linux-$KVER.tar.xz not available (attempt $attempt/4); retrying" >&2
+        sleep "$((attempt * 15))"
+    fi
+done
+[[ "$SUM" =~ ^[0-9a-f]{64}$ ]] || { echo "missing upstream SHA256 for linux-$KVER.tar.xz" >&2; exit 1; }
 if [ ! -s "$DEST" ]; then
     curl -fL --retry 3 "$BASE/linux-$KVER.tar.xz" -o "$DEST.part"
     mv "$DEST.part" "$DEST"

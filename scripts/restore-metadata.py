@@ -5,7 +5,7 @@ The target image is created with `mke2fs -d` as an unprivileged user, which
 cannot preserve setuid/setgid bits or group ownership.  This script walks the
 reference filesystem with debugfs and applies its metadata to matching paths.
 """
-import os, re, subprocess, sys
+import os, re, stat, subprocess, sys
 
 if len(sys.argv) != 3:
     sys.exit("usage: restore-metadata.py <reference.img> <target.img>")
@@ -57,6 +57,10 @@ for dirpath, dirnames, filenames in os.walk(ROOT):
             p = "/"
         if p in meta:
             mode, uid, gid = meta[p]
+            staged_mode = os.lstat(os.path.join(ROOT, p.lstrip("/"))).st_mode
+            # Keep the inode type and metadata of an intentional replacement.
+            if stat.S_IFMT(staged_mode) != stat.S_IFMT(mode):
+                continue
             cmds.append(f"sif {p} mode 0{mode:o}")
             cmds.append(f"sif {p} uid {uid}")
             cmds.append(f"sif {p} gid {gid}")

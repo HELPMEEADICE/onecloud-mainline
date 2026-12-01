@@ -48,6 +48,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             qemu-user-static e2fsprogs util-linux curl xz-utils ca-certificates
+      - name: Verify ext4 metadata restoration across file type changes
+        run: bash tests/smoke-restore-metadata.sh
       - name: Register ARM QEMU binfmt interpreter
         uses: docker/setup-qemu-action@v4
         with:

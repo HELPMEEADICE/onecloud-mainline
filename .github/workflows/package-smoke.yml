@@ -5,6 +5,9 @@ on:
     paths:
       - ".github/workflows/package-smoke.yml"
       - ".github/workflows/auto-release.yml"
+      - "scripts/fetch-kernel.sh"
+      - "scripts/bootstrap-tools.sh"
+      - "tests/smoke-source-downloads.sh"
       - "scripts/activate-kernel.sh"
       - "scripts/build-upgrade-packages.sh"
       - "scripts/verify-upgrade-packages.sh"
@@ -32,3 +35,6 @@ jobs:
           bash -n tests/smoke-upgrade-packages.sh
       - name: Assemble and inspect synthetic Debian and pacman packages
         run: bash tests/smoke-upgrade-packages.sh
+
+      - name: Verify kernel checksum retries and ARMHF BusyBox mirror fallback
+        run: bash tests/smoke-source-downloads.sh

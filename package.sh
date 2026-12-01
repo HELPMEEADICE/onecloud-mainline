@@ -284,9 +284,10 @@ fi
       $( [ -n "$BURN_UBOOT" ] && echo OneCloud-Linux-$KVER-armhf-uboot-gcc15.burn.img \
       OneCloud-Linux-$KVER-armhf-uboot-gcc15.burn.img.xz ) \
       > SHA256SUMS
-  [ -n "$BURN_UBOOT_MAINLINE" ] && sha256sum \
-      OneCloud-Linux-$KVER-armhf-uboot-mainline.burn.img \
-      OneCloud-Linux-$KVER-armhf-uboot-mainline.burn.img.xz >> SHA256SUMS
+  if [ -n "$BURN_UBOOT_MAINLINE" ]; then
+      sha256sum OneCloud-Linux-$KVER-armhf-uboot-mainline.burn.img \
+          OneCloud-Linux-$KVER-armhf-uboot-mainline.burn.img.xz >> SHA256SUMS
+  fi
 )
 ls -lh "$ROOT/output"
 echo "=== packaging complete $(date -u +%FT%TZ) ==="

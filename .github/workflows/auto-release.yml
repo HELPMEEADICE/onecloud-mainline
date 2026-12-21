@@ -141,14 +141,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           shopt -s nullglob
+          . scripts/kernel-release.sh
+          KREL=$(onecloud_kernel_release "$KVER")
           files=(
             "output/OneCloud-Linux-$KVER-armhf.img.xz"
             "output/OneCloud-Linux-$KVER-armhf.burn.img.xz"
-            "output/modules/modules-$KVER-onecloud.tar.xz"
+            "output/modules/modules-$KREL.tar.xz"
             "output/packages/onecloud-linux_${KVER}-1_armhf.deb"
             "output/packages/onecloud-linux-${KVER}-1-armv7h.pkg.tar.zst"
             "output/kernel/meson8b-onecloud.dtb"
-            "output/kernel/config-$KVER-onecloud"
+            "output/kernel/config-$KREL"
             "output/SHA256SUMS"
             "output/BUILD-MANIFEST.txt"
             "logs/source-$KVER.sha256"

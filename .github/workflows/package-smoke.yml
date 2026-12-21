@@ -10,6 +10,7 @@ on:
       - "tests/smoke-source-downloads.sh"
       - "scripts/activate-kernel.sh"
       - "scripts/build-upgrade-packages.sh"
+      - "scripts/kernel-release.sh"
       - "scripts/verify-upgrade-packages.sh"
       - "tests/smoke-upgrade-packages.sh"
   workflow_dispatch:
@@ -34,7 +35,9 @@ jobs:
           bash -n scripts/verify-upgrade-packages.sh
           bash -n tests/smoke-upgrade-packages.sh
       - name: Assemble and inspect synthetic Debian and pacman packages
-        run: bash tests/smoke-upgrade-packages.sh
+        run: |
+          bash tests/smoke-upgrade-packages.sh 7.3.1
+          bash tests/smoke-upgrade-packages.sh 7.4
 
       - name: Verify kernel checksum retries and ARMHF BusyBox mirror fallback
         run: bash tests/smoke-source-downloads.sh

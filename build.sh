@@ -13,7 +13,8 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 if [ ! -d "$ROOT/src" ] && [ -d "$ROOT/../src" ]; then ROOT=$(CDPATH= cd -- "$ROOT/.." && pwd); fi
 KVER=${KVER:-7.3.1}
 [[ "$KVER" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "ERROR: KVER must be a final upstream kernel version" >&2; exit 2; }
-KREL=${KREL:-${KVER}-onecloud}
+. "$ROOT/scripts/kernel-release.sh" || exit 1
+KREL=${KREL:-$(onecloud_kernel_release "$KVER")}
 JOBS=${JOBS:-$(nproc)}
 ARCH=arm
 CROSS_COMPILE=arm-none-linux-gnueabihf-

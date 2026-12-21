@@ -66,9 +66,13 @@ jobs:
     needs: [lint, rootfs-apt-smoke]
     runs-on: ubuntu-24.04
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        kernel: ['7.3.1', '7.4']
     env:
       ROOTFS_EXECUTOR: chroot
-      KVER: '7.3.1'
+      KVER: ${{ matrix.kernel }}
       JOBS: '4'
       BUILD_UBOOT: '0'
       UBOOT_VARIANT: '0'
@@ -85,7 +89,7 @@ jobs:
       - name: Install prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential flex bison bc libssl-dev libelf-dev perl patch cpio e2fsprogs kmod xz-utils curl file git gnupg dirmngr ca-certificates mtools u-boot-tools android-sdk-libsparse-utils qemu-user-static proot fakeroot util-linux device-tree-compiler
+          sudo apt-get install -y --no-install-recommends build-essential flex bison bc libssl-dev libelf-dev perl patch cpio e2fsprogs kmod xz-utils curl file git gnupg dirmngr ca-certificates mtools u-boot-tools android-sdk-libsparse-utils qemu-user-static proot fakeroot util-linux device-tree-compiler libarchive-tools zstd dpkg-dev
       - name: Register ARM QEMU binfmt interpreter
         uses: docker/setup-qemu-action@v4
         with:
@@ -101,9 +105,16 @@ jobs:
           (cd output && sha256sum -c SHA256SUMS)
           test -s "output/OneCloud-Linux-${KVER}-armhf.img.xz"
           test -s "output/OneCloud-Linux-${KVER}-armhf.burn.img.xz"
-          test -s "output/modules/modules-${KVER}-onecloud.tar.xz"
+          . scripts/kernel-release.sh
+          KREL=$(onecloud_kernel_release "$KVER")
+          test -s "output/modules/modules-$KREL.tar.xz"
           test -s output/kernel/uImage
           test -s output/kernel/meson8b-onecloud.dtb
+      - name: Verify Debian and pacman upgrade packages
+        run: |
+          set -euo pipefail
+          bash scripts/build-upgrade-packages.sh
+          bash scripts/verify-upgrade-packages.sh | tee "logs/package-verification-$KVER.log"
       - name: Upload compressed firmware to Actions
         uses: actions/upload-artifact@v4
         with:
@@ -131,7 +142,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: onecloud-pr-integration-${{ github.run_id }}
+          name: onecloud-pr-integration-${{ env.KVER }}-${{ github.run_id }}
           path: |
             logs/*.log
             logs/source-*.sha256
@@ -207,7 +218,9 @@ jobs:
           (cd output && sha256sum -c SHA256SUMS)
           test -s "output/OneCloud-Linux-${KVER}-armhf.img.xz"
           test -s "output/OneCloud-Linux-${KVER}-armhf.burn.img.xz"
-          test -s "output/modules/modules-${KVER}-onecloud.tar.xz"
+          . scripts/kernel-release.sh
+          KREL=$(onecloud_kernel_release "$KVER")
+          test -s "output/modules/modules-$KREL.tar.xz"
           test -s output/kernel/uImage
           test -s output/kernel/meson8b-onecloud.dtb
       - name: Upload compressed firmware to Actions
@@ -271,7 +284,8 @@ jobs:
           - **NO real hardware boot, GPU, HDMI or USB regression test. Experimental; backup first.**
           EOF
           shopt -s nullglob
-          files=(output/OneCloud-Linux-"$KVER"-armhf.img output/OneCloud-Linux-"$KVER"-armhf.burn.img output/OneCloud-Linux-"$KVER"-armhf.img.xz output/OneCloud-Linux-"$KVER"-armhf.burn.img.xz output/SHA256SUMS output/modules/modules-"$KVER"-onecloud.tar.xz output/kernel/uImage output/kernel/uInitrd output/kernel/meson8b-onecloud.dtb)
+          . scripts/kernel-release.sh
+          files=(output/OneCloud-Linux-"$KVER"-armhf.img output/OneCloud-Linux-"$KVER"-armhf.burn.img output/OneCloud-Linux-"$KVER"-armhf.img.xz output/OneCloud-Linux-"$KVER"-armhf.burn.img.xz output/SHA256SUMS output/modules/modules-"$(onecloud_kernel_release "$KVER")".tar.xz output/kernel/uImage output/kernel/uInitrd output/kernel/meson8b-onecloud.dtb)
           for f in "${files[@]}"; do test -s "$f"; done
           gh release create "$TAG" "${files[@]}" --target "$GITHUB_SHA" --title "OneCloud Linux $KVER (automated, untested)" --prerelease --notes-file "$RUNNER_TEMP/release.md"
       - name: Upload failure logs

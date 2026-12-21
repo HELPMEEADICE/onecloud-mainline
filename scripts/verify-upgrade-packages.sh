@@ -4,7 +4,8 @@ set -euo pipefail
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 KVER=${KVER:-7.3.1}
-KREL="$KVER-onecloud"
+. "$ROOT/scripts/kernel-release.sh"
+KREL=$(onecloud_kernel_release "$KVER")
 PKGNAME=onecloud-linux
 DEB="$ROOT/output/packages/${PKGNAME}_$KVER-1_armhf.deb"
 ARCHPKG="$ROOT/output/packages/${PKGNAME}-$KVER-1-armv7h.pkg.tar.zst"

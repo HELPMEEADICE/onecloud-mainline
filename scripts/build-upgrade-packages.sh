@@ -6,7 +6,8 @@ set -euo pipefail
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 KVER=${KVER:-7.3.1}
 [[ "$KVER" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "invalid final Linux version: $KVER" >&2; exit 2; }
-KREL="$KVER-onecloud"
+. "$ROOT/scripts/kernel-release.sh"
+KREL=$(onecloud_kernel_release "$KVER")
 KBUILD=${KERNEL_BUILD:-"$ROOT/build/linux-$KVER-gcc15"}
 MODSRC="$ROOT/rootfs/modules-full/lib/modules/$KREL"
 OUT="$ROOT/output/packages"

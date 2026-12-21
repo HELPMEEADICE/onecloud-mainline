@@ -6,7 +6,8 @@ set -uo pipefail
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 if [ ! -d "$ROOT/src" ] && [ -d "$ROOT/../src" ]; then ROOT=$(CDPATH= cd -- "$ROOT/.." && pwd); fi
 KVER=${KVER:-7.3.1}
-KREL=${KREL:-${KVER}-onecloud}
+. "$ROOT/scripts/kernel-release.sh" || exit 1
+KREL=${KREL:-$(onecloud_kernel_release "$KVER")}
 KERNEL_BUILD=${KERNEL_BUILD:-$ROOT/build/linux-$KVER-gcc15}
 OUT="$ROOT/output"
 IMG="$OUT/OneCloud-Linux-$KVER-armhf.img"

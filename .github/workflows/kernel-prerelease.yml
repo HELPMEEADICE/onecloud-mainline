@@ -66,9 +66,13 @@ jobs:
     needs: [lint, rootfs-apt-smoke]
     runs-on: ubuntu-24.04
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        kernel: ['7.3.1', '7.4']
     env:
       ROOTFS_EXECUTOR: chroot
-      KVER: '7.3.1'
+      KVER: ${{ matrix.kernel }}
       JOBS: '4'
       BUILD_UBOOT: '0'
       UBOOT_VARIANT: '0'
@@ -131,7 +135,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: onecloud-pr-integration-${{ github.run_id }}
+          name: onecloud-pr-integration-${{ env.KVER }}-${{ github.run_id }}
           path: |
             logs/*.log
             logs/source-*.sha256

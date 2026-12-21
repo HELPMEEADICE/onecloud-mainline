@@ -115,9 +115,15 @@ fi
 
 "$ROOT/scripts/bootstrap-tools.sh"
 need bc
-[ -x "$ROOT/tools/gen_init_cpio" ] || gcc -O2 -o "$ROOT/tools/gen_init_cpio" "$SRC/usr/gen_init_cpio.c"
-
 mkdir -p "$BUILD"
+# Linux 7.4 moved the host-side generator from usr/ to scripts/.
+GEN_INIT_CPIO_SRC="$SRC/scripts/gen_init_cpio.c"
+if [ ! -f "$GEN_INIT_CPIO_SRC" ]; then
+    GEN_INIT_CPIO_SRC="$SRC/usr/gen_init_cpio.c"
+fi
+[ -f "$GEN_INIT_CPIO_SRC" ] || die "gen_init_cpio.c not found under $SRC/scripts or $SRC/usr"
+gcc -O2 -o "$BUILD/gen_init_cpio" "$GEN_INIT_CPIO_SRC"
+
 make -C "$SRC" O="$BUILD" multi_v7_defconfig
 "$SRC/scripts/kconfig/merge_config.sh" -m -O "$BUILD" "$BUILD/.config" "$ROOT/config/onecloud.fragment"
 make -C "$SRC" O="$BUILD" olddefconfig
@@ -143,7 +149,8 @@ depmod -ae -F "$BUILD/System.map" -b "$ROOT/rootfs/modules-full" "$KREL"
 [ -s "$MODLIB/modules.dep" ] || die "depmod did not create $MODLIB/modules.dep"
 [ -s "$MODLIB/modules.alias" ] || die "depmod did not create $MODLIB/modules.alias"
 
-"$ROOT/scripts/make-initramfs.sh" "$KREL" 8a03b678-0b46-4f41-bb09-3a2d154439bc \
+GEN_INIT_CPIO="${GEN_INIT_CPIO:-$BUILD/gen_init_cpio}" \
+    "$ROOT/scripts/make-initramfs.sh" "$KREL" 8a03b678-0b46-4f41-bb09-3a2d154439bc \
     "$ROOT/build/initramfs-$KREL.cpio.gz"
 
 MKIMAGE="$ROOT/tools/localroot/usr/bin/mkimage"
